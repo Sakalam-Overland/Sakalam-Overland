@@ -24,25 +24,25 @@ export function EventRow({ event }: { event: TripEvent }) {
 
   return (
     <article
-      className={`group relative grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 rounded-2xl bg-surface p-3 ring-1 transition duration-500 ease-(--ease-trail) sm:grid-cols-[5.5rem_9rem_minmax(0,1fr)] sm:gap-4 sm:p-4 md:hover:-translate-y-0.5 md:hover:shadow-[0_18px_36px_-24px_rgba(24,59,34,0.6)] lg:grid-cols-[6rem_11rem_minmax(0,1fr)_13rem] lg:gap-5 ${
+      className={`group relative grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 rounded-2xl bg-surface p-3 ring-1 transition duration-500 ease-(--ease-trail) sm:grid-cols-[8rem_9rem_minmax(0,1fr)] sm:gap-4 sm:p-4 md:hover:-translate-y-0.5 md:hover:shadow-[0_18px_36px_-24px_rgba(24,59,34,0.6)] lg:grid-cols-[8rem_11rem_minmax(0,1fr)_13rem] lg:gap-5 ${
         happening ? 'ring-2 ring-dahon' : 'ring-line/10'
       }`}
     >
       <div
-        className={`flex aspect-square flex-col items-center justify-center self-start rounded-xl text-center font-display leading-none ${
+        className={`flex aspect-square w-full flex-col items-center justify-center self-center rounded-xl text-center font-display leading-none ${
           happening ? 'bg-gubat text-puti' : 'bg-tint text-heading'
         }`}
       >
-        <span className="text-4xl font-extrabold tracking-tighter tabular-nums">{fmt.day(event.start)}</span>
+        <span className="text-4xl font-extrabold tracking-tighter tabular-nums sm:text-5xl">{fmt.day(event.start)}</span>
         {event.start !== event.end && <span className="mt-0.5 text-[0.7rem] font-semibold tabular-nums">to {fmt.day(event.end)}</span>}
-        <span className={`mt-1.5 text-[0.65rem] font-semibold tracking-wider uppercase ${happening ? 'text-dahon-300' : ''}`}>
+        <span className={`mt-1.5 text-[0.65rem] font-semibold tracking-wider uppercase sm:mt-2 sm:text-xs ${happening ? 'text-dahon-300' : ''}`}>
           {fmt.month(event.start)} · {fmt.weekday(event.start)}
         </span>
       </div>
 
       <Photo name={`event-${event.slug}`} src={image} alt="" tone={tones[event.kind]} className="min-h-[5.5rem] rounded-xl lg:min-h-28" />
 
-      <div className="col-span-2 min-w-0 sm:col-span-1 sm:self-center">
+      <div className="col-span-2 min-w-0 sm:col-span-1 sm:self-center lg:pr-3 xl:pr-24 2xl:pr-32">
         <div className="flex flex-wrap items-center gap-2">
           <Tag>{kindLabels[event.kind]}</Tag>
           {when && <span className={`font-display text-xs font-semibold ${happening ? 'text-heading' : 'text-ink-muted'}`}>{when}</span>}

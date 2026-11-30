@@ -7,6 +7,7 @@ import { Photo } from '../components/Photo';
 import { Reveal, SectionHead } from '../components/Reveal';
 import { useAsync } from '../hooks/useAsync';
 import { ApiError, api } from '../lib/api';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 const interestOptions: { value: JoinInput['interests'][number]; label: string }[] = [
   { value: 'overlanding', label: 'Overlanding' },
@@ -167,6 +168,7 @@ function SwipeHint({ dark = false }: { dark?: boolean }) {
 }
 
 export default function Community() {
+  usePageTitle('Community');
   const { data: rigs } = useAsync(() => api.rigs(), []);
   const smallPhotos = [
     { name: 'crew-food', src: settings.foodPhoto, alt: 'Boodle fight spread on banana leaves', fallback: <BoodleFight slice /> },
@@ -174,7 +176,12 @@ export default function Community() {
   ].filter((p) => !settings.crewPhoto || p.src);
   const shownMerch = merch.filter((m) => !m.hidden);
   // Skip half-filled entries the CMS might save, so an empty card never shows.
-  const rigList = (rigs ?? []).filter((r) => r.nickname || r.image || r.vehicle);
+  const named = (rigs ?? []).filter((r) => r.nickname || r.image || r.vehicle);
+  // Once at least three rigs have photos, the ones without sit out (they stay in the CMS) so the showcase looks finished.
+  // With fewer photos everything shows, so the section is never down to one lonely card.
+  const withPhotos = named.filter((r) => r.image);
+  const rigList = withPhotos.length >= 3 ? withPhotos : named;
+  const rigCols = rigList.length <= 2 ? 'md:grid-cols-2 lg:max-w-4xl' : rigList.length === 3 ? 'md:grid-cols-3' : 'md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
 
   return (
     <>
@@ -226,13 +233,13 @@ export default function Community() {
       <section id="rigs" className="scroll-mt-16 bg-deep py-12 text-puti md:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <SectionHead dark eyebrow="Rig showcase" tagalog="Mga sasakyan" title="Every rig gets a name.">
-            Most of them are named after food or family. Tag us on Instagram to get yours featured.
+            Most of them are named after food or family. DM us a photo on Instagram to get yours featured.
           </SectionHead>
           {/* Phones: one swipeable row. Larger screens: a grid of cards with the photo beside the details. */}
           <div
             role="region"
             aria-label="Member rigs, swipe for more"
-            className="no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 pb-1 md:mx-0 md:mt-12 md:grid md:grid-cols-2 md:gap-5 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-3 xl:grid-cols-4"
+            className={`no-scrollbar -mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain px-5 pb-1 md:mx-0 md:mt-12 md:grid md:gap-5 md:overflow-visible md:px-0 md:pb-0 ${rigCols}`}
           >
             {rigList.map((r, i) => (
               <div key={`${i}-${r.nickname}`} data-no-reveal className="flex w-[72%] max-w-[320px] shrink-0 snap-start md:w-auto md:max-w-none">
@@ -265,7 +272,7 @@ export default function Community() {
           <SwipeHint dark />
           {/* Always-there invite, so the showcase has room to grow as more rigs are added. */}
           <a
-            href={IG_URL}
+            href="https://ig.me/m/nysakalamoverland"
             target="_blank"
             rel="noreferrer"
             className="mt-5 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-puti/15 px-5 py-3 text-center transition hover:border-dahon/60 hover:bg-puti/5 sm:flex-row sm:gap-3 md:mt-6 md:py-3.5"
@@ -274,7 +281,7 @@ export default function Community() {
               +
             </span>
             <span className="font-display font-bold">Your rig here</span>
-            <span className="text-sm text-abo">Tag @nysakalamoverland on Instagram to get featured.</span>
+            <span className="text-sm text-abo">DM a photo of your rig to @nysakalamoverland on Instagram to get featured.</span>
           </a>
         </div>
       </section>
