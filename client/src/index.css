@@ -259,3 +259,25 @@
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+/* ---------- Pack list backpack (pages/Campsites.tsx) ---------- */
+/* The bag gets shouldered: a squash, a hop and a settle. */
+@keyframes pack-hop {
+  0% { transform: none; }
+  20% { transform: translateY(6px) scale(1.01, 0.985); }
+  50% { transform: translateY(-16px) scale(0.995, 1.01) rotate(-0.6deg); }
+  75% { transform: translateY(2px) scale(1.005, 0.995) rotate(0.3deg); }
+  100% { transform: none; }
+}
+@keyframes pack-pop {
+  0% { transform: scale(0.8); }
+  60% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+.pack-confetti { opacity: 0; animation: pack-burst 1.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+@keyframes pack-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(0.4); }
+  12% { opacity: 1; }
+  60% { opacity: 1; transform: translate(var(--dx), var(--dy)) rotate(var(--spin)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--spin)) scale(0.9); }
+}

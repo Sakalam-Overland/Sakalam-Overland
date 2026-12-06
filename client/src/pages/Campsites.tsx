@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { Tag } from '../components/Badges';
 import { PageHero } from '../components/Layout';
@@ -19,6 +19,21 @@ const checklist = {
 const allItems = Object.values(checklist).flat();
 const KEY = 'sakalam:camp-checklist';
 
+// Confetti for a fully packed bag: little suns, stars and dots in the flag colors, thrown up and out.
+const confetti = Array.from({ length: 22 }, (_, i) => {
+  const angle = (-170 + (i * 160) / 21) * (Math.PI / 180); // a fan across the top
+  const reach = 150 + ((i * 53) % 130);
+  return {
+    dx: Math.round(Math.cos(angle) * reach),
+    dy: Math.round(Math.sin(angle) * reach),
+    spin: (i % 2 ? 1 : -1) * (180 + ((i * 47) % 240)),
+    delay: (i % 5) * 40,
+    color: ['text-araw', 'text-dahon-300', 'text-puti', 'text-araw', 'text-dahon'][i % 5],
+    shape: ['★', '●', '✦', '★', '◆'][i % 5],
+    size: ['text-xl', 'text-xs', 'text-lg', 'text-base', 'text-sm'][i % 5],
+  };
+});
+
 function Checklist() {
   const [done, setDone] = useState<string[]>(() => {
     try {
@@ -37,12 +52,41 @@ function Checklist() {
 
   const toggle = (item: string) => setDone((d) => (d.includes(item) ? d.filter((x) => x !== item) : [...d, item]));
   const pct = Math.round((done.length / allItems.length) * 100);
+  const packed = done.length === allItems.length;
+
+  // Celebrate the moment the last item goes in (not when a saved, already-packed list loads).
+  const [party, setParty] = useState(0);
+  const wasPacked = useRef(packed);
+  useEffect(() => {
+    if (packed && !wasPacked.current) setParty((n) => n + 1);
+    wasPacked.current = packed;
+  }, [packed]);
 
   // Shaped like a backpack: haul loop, lid with a sewn patch, straps and buckles,
   // a zippered main compartment, side pockets and a front pocket.
   return (
-    <div className="relative pt-10">
-      <div aria-hidden className="absolute top-0 left-1/2 h-16 w-32 -translate-x-1/2 rounded-t-full border-[12px] border-b-0 border-gubat-900" />
+    <div key={`hop-${party}`} className={`group/pack relative pt-10 ${party ? 'animate-[pack-hop_0.9s_var(--ease-trail)] motion-reduce:animate-none' : ''}`}>
+      <p className="sr-only" aria-live="polite">
+        {packed ? 'Everything is packed. You are ready to roll.' : ''}
+      </p>
+      {party > 0 && (
+        <div aria-hidden className="pointer-events-none absolute top-24 left-1/2 z-20 motion-reduce:hidden">
+          {confetti.map((c, i) => (
+            <span
+              key={i}
+              className={`pack-confetti absolute ${c.color} ${c.size}`}
+              style={{ '--dx': `${c.dx}px`, '--dy': `${c.dy}px`, '--spin': `${c.spin}deg`, animationDelay: `${c.delay}ms` } as React.CSSProperties}
+            >
+              {c.shape}
+            </span>
+          ))}
+        </div>
+      )}
+      {/* Haul loop: lifts a little when you reach for the bag */}
+      <div
+        aria-hidden
+        className="absolute top-0 left-1/2 h-16 w-32 -translate-x-1/2 rounded-t-full border-[12px] border-b-0 border-gubat-900 transition-transform duration-500 ease-(--ease-trail) group-hover/pack:-translate-y-1.5 motion-reduce:transition-none"
+      />
       {(['left', 'right'] as const).map((side) => (
         <div
           key={side}
@@ -67,14 +111,18 @@ function Checklist() {
                 <LogoMark decorative className="h-11 w-11" />
               </div>
               <div>
-                <p className="eyebrow text-dahon">Pack list · Saved on this device</p>
-                <h3 className="mt-1 text-3xl font-bold">Ready to roll?</h3>
+                <p className="eyebrow text-dahon">{packed ? 'All packed · Handa na!' : 'Pack list · Saved on this device'}</p>
+                <h3 key={String(packed)} className={`mt-1 text-3xl font-bold ${packed ? 'animate-[pack-pop_0.5s_var(--ease-trail)] text-araw motion-reduce:animate-none' : ''}`}>
+                  {packed ? 'Tara na! Let’s roll.' : 'Ready to roll?'}
+                </h3>
               </div>
             </div>
-            <p className="font-display text-5xl font-extrabold text-araw tabular-nums">{pct}%</p>
+            <p key={pct} className="animate-[pack-pop_0.35s_var(--ease-trail)] font-display text-5xl font-extrabold text-araw tabular-nums motion-reduce:animate-none">
+              {pct}%
+            </p>
           </div>
           <div className="relative mt-6 h-1.5 overflow-hidden rounded-full bg-puti/10">
-            <div className="h-full rounded-full bg-dahon transition-all duration-500" style={{ width: `${pct}%` }} />
+            <div className={`h-full rounded-full transition-all duration-500 ${packed ? 'bg-araw' : 'bg-dahon'}`} style={{ width: `${pct}%` }} />
           </div>
         </div>
 
@@ -83,7 +131,7 @@ function Checklist() {
           {['left-[16%]', 'right-[16%]'].map((pos) => (
             <div key={pos} className={`absolute -top-4 ${pos} flex w-9 flex-col items-center`}>
               <div className="h-12 w-9 bg-gubat-900" />
-              <div className="-mt-1 h-7 w-12 rounded-md border-[3px] border-abo bg-gubat-900" />
+              <div className={`-mt-1 h-7 w-12 rounded-md border-[3px] transition-colors duration-500 ${packed ? 'border-araw bg-araw/25' : 'border-abo bg-gubat-900'}`} />
             </div>
           ))}
         </div>
@@ -91,21 +139,36 @@ function Checklist() {
         {/* Zipper */}
         <div aria-hidden className="relative mx-6 mt-12 md:mx-14">
           <div className="border-t-2 border-dashed border-puti/25" />
-          <div className="absolute -top-[13px] left-1/2 flex -translate-x-1/2 flex-col items-center">
+          {/* The zipper closes as the bag fills: teeth lock behind the pull */}
+          <div className="absolute top-0 left-0 h-0.5 rounded-full bg-araw transition-[width] duration-500 ease-(--ease-trail) motion-reduce:transition-none" style={{ width: `${pct}%` }} />
+          <div
+            className="absolute -top-[13px] flex -translate-x-1/2 flex-col items-center transition-[left] duration-500 ease-(--ease-trail) motion-reduce:transition-none"
+            style={{ left: `${pct}%` }}
+          >
             <div className="h-3 w-3 rounded-full border-2 border-abo" />
-            <div className="-mt-0.5 h-6 w-3.5 rounded-b-full bg-araw" />
+            <div className="-mt-0.5 h-6 w-3.5 origin-top rounded-b-full bg-araw transition-transform duration-300 group-hover/pack:rotate-12 motion-reduce:transition-none" />
           </div>
         </div>
 
         {/* Main compartment */}
         <div className="relative grid gap-6 px-6 pt-6 pb-6 sm:grid-cols-2 md:px-14 lg:grid-cols-4">
-          {Object.entries(checklist).map(([group, items]) => (
+          {Object.entries(checklist).map(([group, items]) => {
+            const groupDone = items.every((i) => done.includes(i));
+            return (
             <fieldset key={group}>
-              <legend className="eyebrow text-dahon-300">{group}</legend>
+              <legend className={`eyebrow transition-colors duration-300 ${groupDone ? 'text-araw' : 'text-dahon-300'}`}>
+                {group}
+                {groupDone && (
+                  <span aria-hidden className="ml-1.5 inline-block animate-[pack-pop_0.4s_var(--ease-trail)] motion-reduce:animate-none">
+                    ✓
+                  </span>
+                )}
+                {groupDone && <span className="sr-only"> (all packed)</span>}
+              </legend>
               <ul className="mt-2.5 space-y-1.5">
                 {items.map((item) => (
                   <li key={item}>
-                    <label className="flex cursor-pointer items-start gap-3">
+                    <label className="flex cursor-pointer items-start gap-3 transition-transform duration-300 ease-(--ease-trail) hover:translate-x-1 motion-reduce:transition-none">
                       <input type="checkbox" checked={done.includes(item)} onChange={() => toggle(item)} className="mt-0.5 h-5 w-5 shrink-0 accent-dahon" />
                       <span className={`transition ${done.includes(item) ? 'text-puti/40 line-through' : 'text-puti/85'}`}>{item}</span>
                     </label>
@@ -113,7 +176,8 @@ function Checklist() {
                 ))}
               </ul>
             </fieldset>
-          ))}
+            );
+          })}
         </div>
 
         {/* Front pocket */}
@@ -121,7 +185,15 @@ function Checklist() {
           <div aria-hidden className="pointer-events-none absolute inset-2.5 rounded-[1.8rem] border border-dashed border-puti/15" />
           <div className="relative flex flex-wrap items-center justify-between gap-4">
             <p className="text-puti/75">
-              <span className="font-display font-semibold text-puti">Front pocket:</span> snacks, sunscreen, permits and a spare lighter.
+              {packed ? (
+                <>
+                  <span className="font-display font-semibold text-araw">Zipped up.</span> Bag’s by the door. See you at the trailhead.
+                </>
+              ) : (
+                <>
+                  <span className="font-display font-semibold text-puti">Front pocket:</span> snacks, sunscreen, permits and a spare lighter.
+                </>
+              )}
             </p>
             <button type="button" onClick={() => setDone([])} className="btn-ghost !px-4 !py-2 text-puti">
               Unpack all
