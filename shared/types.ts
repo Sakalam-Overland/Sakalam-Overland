@@ -22,6 +22,20 @@ export interface TripEvent {
   campsiteSlug?: string;
   /** Uploaded photo; without it the event borrows its campsite's photo. */
   image?: string;
+  /** Written after the event: a short trip report. With it (or recap photos) the event shows under "Trip reports". */
+  recap?: string;
+  recapPhotos?: string[];
+}
+
+/** A rig sent in by a member for the showcase. */
+export interface RigSubmission {
+  nickname: string;
+  vehicle?: string;
+  owner: string;
+  email: string;
+  mods?: string;
+  /** A resized JPEG as a data URL. */
+  photo: string;
 }
 
 export type TrailStatus = 'open' | 'caution' | 'closed' | 'seasonal';

@@ -18,6 +18,15 @@ export function RsvpForm({ event, onDone }: { event: TripEvent; onDone: (e: Trip
   const [errors, setErrors] = useState<Errors>({});
   const [status, setStatus] = useState<'idle' | 'sending' | 'done'>('idle');
   const [waitlisted, setWaitlisted] = useState(false);
+  // The private cancel link for an RSVP made on this device, so "can't make it" is one tap away on a return visit.
+  const key = `rsvp-link:${event.slug}`;
+  const [saved, setSaved] = useState<{ cancelUrl: string; waitlisted: boolean } | null>(() => {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? 'null');
+    } catch {
+      return null;
+    }
+  });
 
   const set = <K extends keyof RsvpInput>(k: K, v: RsvpInput[K]) => {
     setValues((s) => ({ ...s, [k]: v }));
@@ -33,6 +42,15 @@ export function RsvpForm({ event, onDone }: { event: TripEvent; onDone: (e: Trip
     try {
       const res = await api.rsvp(event.slug, values);
       setWaitlisted(res.waitlisted);
+      if (res.cancelUrl) {
+        const link = { cancelUrl: res.cancelUrl, waitlisted: res.waitlisted };
+        setSaved(link);
+        try {
+          localStorage.setItem(key, JSON.stringify(link));
+        } catch {
+          /* storage unavailable: the link is still in the confirmation email */
+        }
+      }
       setStatus('done');
       onDone(res.event);
     } catch (err) {
@@ -42,19 +60,27 @@ export function RsvpForm({ event, onDone }: { event: TripEvent; onDone: (e: Trip
     }
   }
 
-  if (status === 'done') {
+  if (status === 'done' || saved) {
+    const waiting = status === 'done' ? waitlisted : !!saved?.waitlisted;
     return (
       <div className="rounded-3xl bg-gubat p-6 text-puti" role="status">
-        <p className="eyebrow text-dahon-300">{waitlisted ? 'Nasa waitlist ka' : 'Kita-kits!'}</p>
-        <h3 className="mt-3 text-3xl font-bold">{waitlisted ? "You're on the waitlist." : "You're in. See you there."}</h3>
+        <p className="eyebrow text-dahon-300">{waiting ? 'Nasa waitlist ka' : 'Kita-kits!'}</p>
+        <h3 className="mt-3 text-3xl font-bold">{waiting ? "You're on the waitlist." : "You're in. See you there."}</h3>
         <p className="lead mt-3 text-puti/75">
-          {waitlisted
-            ? "We'll email you if a spot opens up. People drop out more often than you'd think."
-            : `Meet at ${event.meetTime}. We'll send the convoy channel and final details to ${values.email} the week before.`}
+          {waiting
+            ? 'If someone drops out, the next person in line gets the spot automatically. People drop out more often than you would think.'
+            : `Meet at ${event.meetTime}, ${event.location}. Check back here the week of the ride for final details.`}
         </p>
-        <a href={icsFor(event)} download={`${event.slug}.ics`} className="btn-primary mt-6">
-          Add to calendar
-        </a>
+        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <a href={icsFor(event)} download={`${event.slug}.ics`} className="btn-primary">
+            Add to calendar
+          </a>
+          {saved?.cancelUrl && (
+            <a href={saved.cancelUrl} className="inline-flex min-h-6 items-center font-display text-sm font-semibold text-puti/85 underline underline-offset-4 hover:text-puti">
+              {waiting ? 'Leave the waitlist' : "Can't make it? Cancel my spot"}
+            </a>
+          )}
+        </div>
       </div>
     );
   }

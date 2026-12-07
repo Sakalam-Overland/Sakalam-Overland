@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "redirects": [{ "source": "/admin", "destination": "/admin/", "permanent": true }],
-  "rewrites": [{ "source": "/((?!api/|admin/).*)", "destination": "/index.html" }]
+  "rewrites": [
+    { "source": "/api/events/:slug/rsvp", "destination": "/api/events?slug=:slug&action=rsvp" },
+    { "source": "/api/events/:slug", "destination": "/api/events?slug=:slug" },
+    { "source": "/((?!api/|admin/).*)", "destination": "/index.html" }
+  ],
+  "crons": [{ "path": "/api/remind", "schedule": "0 14 * * *" }]
 }

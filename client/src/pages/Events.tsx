@@ -1,13 +1,14 @@
-import { kindLabels } from '@shared/data';
+import { events as allEvents, kindLabels } from '@shared/data';
 import type { EventKind, TripEvent } from '@shared/types';
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router';
 import { EventCard } from '../components/EventCard';
 import { EventRow } from '../components/EventRow';
 import { PageHero } from '../components/Layout';
 import { Reveal } from '../components/Reveal';
 import { useAsync } from '../hooks/useAsync';
 import { api } from '../lib/api';
-import { localDate } from '../lib/format';
+import { fmt, localDate } from '../lib/format';
 import { JoinBand } from './Home';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -138,7 +139,137 @@ export default function Events() {
           ))}
         </div>
       </section>
+      <FirstRide events={data ?? []} />
+      <TripReports />
       <JoinBand />
     </>
+  );
+}
+
+/** A short path for people who have never been out with a group: pick an easy ride, pack, show up. */
+function FirstRide({ events }: { events: TripEvent[] }) {
+  const starters = events.filter((e) => e.difficulty === 'easy' && e.rsvps < e.capacity).slice(0, 2);
+  const steps = [
+    {
+      n: '1',
+      title: 'Pick an easy one',
+      body: 'Easy rides are fine for stock rigs and street tires. No lift, lockers or experience needed.',
+      extra: starters.length ? (
+        <ul className="mt-3 space-y-2">
+          {starters.map((e) => (
+            <li key={e.slug}>
+              <Link to={`/events/${e.slug}`} className="group flex items-center justify-between gap-3 rounded-xl bg-surface px-3.5 py-2.5 ring-1 ring-line/10 transition hover:ring-heading/40">
+                <span className="min-w-0">
+                  <span className="block truncate font-display text-sm font-semibold text-heading">{e.title}</span>
+                  <span className="block text-xs text-ink-muted">
+                    {fmt.month(e.start)} {Number(fmt.day(e.start))} · {e.capacity - e.rsvps} spots left
+                  </span>
+                </span>
+                <span aria-hidden className="font-display text-heading transition group-hover:translate-x-0.5">→</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-3 text-sm text-ink-muted">No easy rides on the calendar right now. New ones get posted here first.</p>
+      ),
+    },
+    {
+      n: '2',
+      title: 'Pack the basics',
+      body: 'A full tank, water, a spare tire and a way to air down cover most first rides. Each event lists what else to bring.',
+      extra: (
+        <Link to="/campsites" className="mt-3 inline-flex min-h-6 items-center font-display text-sm font-semibold text-heading hover:underline">
+          Use the pack list →
+        </Link>
+      ),
+    },
+    {
+      n: '3',
+      title: 'Show up, we do the rest',
+      body: 'Tell us it is your first time when you RSVP. You get paired with a lead rig, and a tail rig makes sure nobody gets left behind.',
+      extra: (
+        <Link to="/community" className="mt-3 inline-flex min-h-6 items-center font-display text-sm font-semibold text-heading hover:underline">
+          Common questions →
+        </Link>
+      ),
+    },
+  ];
+  return (
+    <section id="first-ride" className="scroll-mt-32 bg-surface-2 py-10 md:py-14">
+      <div className="mx-auto max-w-7xl px-5 md:px-8">
+        <Reveal>
+          <p className="eyebrow flex items-center gap-3 text-heading">
+            <span className="h-px w-8 bg-heading" />
+            First ride? <span className="tracking-normal text-ink-muted normal-case italic">· Unang lakad</span>
+          </p>
+          <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-heading md:text-3xl">Never been out with a group? Start here.</h2>
+        </Reveal>
+        <ol className="mt-6 grid gap-4 md:mt-8 md:grid-cols-3">
+          {steps.map((s, i) => (
+            <Reveal as="li" key={s.n} delay={i * 90} className="card flex flex-col p-5">
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-araw font-display text-sm font-extrabold text-itim" aria-hidden>
+                {s.n}
+              </span>
+              <h3 className="mt-3 text-lg font-bold text-heading">{s.title}</h3>
+              <p className="mt-1 text-sm leading-relaxed text-ink/85">{s.body}</p>
+              {s.extra}
+            </Reveal>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}
+
+/** Past events the crew has written up. Shows nothing until an event has a recap or recap photos in the CMS. */
+function TripReports() {
+  const now = new Date().toLocaleDateString('en-CA');
+  const reports = allEvents
+    .filter((e) => e.end < now && (e.recap?.trim() || e.recapPhotos?.some(Boolean)))
+    .sort((a, b) => b.start.localeCompare(a.start))
+    .slice(0, 3);
+  if (!reports.length) return null;
+  return (
+    <section id="trip-reports" className="scroll-mt-32 bg-surface py-10 md:py-14">
+      <div className="mx-auto max-w-7xl px-5 md:px-8">
+        <Reveal>
+          <p className="eyebrow flex items-center gap-3 text-heading">
+            <span className="h-px w-8 bg-heading" />
+            Trip reports <span className="tracking-normal text-ink-muted normal-case italic">· Kwento ng lakad</span>
+          </p>
+          <h2 className="mt-2 text-2xl leading-tight font-bold tracking-tight text-heading md:text-3xl">How the last ones went.</h2>
+        </Reveal>
+        <div className="mt-6 space-y-5 md:mt-8">
+          {reports.map((e) => {
+            const photos = (e.recapPhotos ?? []).filter(Boolean).slice(0, 4);
+            return (
+              <Reveal as="article" key={e.slug} className="card grid gap-5 p-5 md:p-6 lg:grid-cols-12">
+                <div className={photos.length ? 'lg:col-span-5' : 'lg:col-span-12'}>
+                  <p className="eyebrow text-ink-muted">
+                    {kindLabels[e.kind]} · {fmt.range(e)}
+                  </p>
+                  <h3 className="mt-2 text-xl font-bold text-heading md:text-2xl">{e.title}</h3>
+                  {e.recap && <p className="mt-2 text-[0.95rem] leading-relaxed whitespace-pre-line text-ink/85">{e.recap}</p>}
+                </div>
+                {photos.length > 0 && (
+                  <div className={`grid gap-2 lg:col-span-7 ${photos.length === 1 ? '' : 'grid-cols-2'}`}>
+                    {photos.map((src, i) => (
+                      <img
+                        key={src}
+                        src={src}
+                        alt={`${e.title}, photo ${i + 1}`}
+                        loading="lazy"
+                        className={`h-full w-full rounded-xl object-cover ${photos.length === 1 ? 'aspect-[16/9]' : photos.length === 3 && i === 0 ? 'col-span-2 aspect-[16/7]' : 'aspect-[4/3]'}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </Reveal>
+            );
+          })}
+        </div>
+      </div>
+    </section>
   );
 }

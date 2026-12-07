@@ -5,6 +5,7 @@ import { faq, glossary, merch, settings } from '@shared/data';
 import { BoodleFight } from '../components/Food';
 import { Photo } from '../components/Photo';
 import { Reveal, SectionHead } from '../components/Reveal';
+import { RigForm } from '../components/RigForm';
 import { useAsync } from '../hooks/useAsync';
 import { ApiError, api } from '../lib/api';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -46,7 +47,7 @@ function JoinForm() {
         <p className="eyebrow text-dahon">{state === 'done' ? 'Welcome sa barkada' : 'Welcome back'}</p>
         <h3 className="mt-3 text-4xl font-bold">{state === 'done' ? `Salamat, ${v.name.split(' ')[0]}!` : "You're already on the list."}</h3>
         <p className="lead mt-4 text-puti/75">
-          Look for an email with the group chat invite and the next ride. In the meantime, follow along on Instagram.
+          You're on the crew list, so you'll hear about the next ride first. In the meantime, follow along on Instagram.
         </p>
         <a href={IG_URL} target="_blank" rel="noreferrer" className="btn-primary mt-6">
           <InstagramIcon className="h-4 w-4" /> Follow @nysakalamoverland
@@ -170,6 +171,7 @@ function SwipeHint({ dark = false }: { dark?: boolean }) {
 export default function Community() {
   usePageTitle('Community');
   const { data: rigs } = useAsync(() => api.rigs(), []);
+  const [rigFormOpen, setRigFormOpen] = useState(false);
   const smallPhotos = [
     { name: 'crew-food', src: settings.foodPhoto, alt: 'Boodle fight spread on banana leaves', fallback: <BoodleFight slice /> },
     { name: 'crew-fire', src: settings.campfirePhoto, alt: 'Members around a campfire', tone: 'night' as const },
@@ -233,7 +235,7 @@ export default function Community() {
       <section id="rigs" className="scroll-mt-16 bg-deep py-12 text-puti md:py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-5 md:px-8">
           <SectionHead dark eyebrow="Rig showcase" tagalog="Mga sasakyan" title="Every rig gets a name.">
-            Most of them are named after food or family. DM us a photo on Instagram to get yours featured.
+            Most of them are named after food or family. Send us yours to get it featured.
           </SectionHead>
           {/* Phones: one swipeable row. Larger screens: a grid of cards with the photo beside the details. */}
           <div
@@ -271,18 +273,26 @@ export default function Community() {
           </div>
           <SwipeHint dark />
           {/* Always-there invite, so the showcase has room to grow as more rigs are added. */}
-          <a
-            href="https://ig.me/m/nysakalamoverland"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-5 flex flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-puti/15 px-5 py-3 text-center transition hover:border-dahon/60 hover:bg-puti/5 sm:flex-row sm:gap-3 md:mt-6 md:py-3.5"
-          >
-            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-puti/10 text-base text-dahon" aria-hidden>
-              +
-            </span>
-            <span className="font-display font-bold">Your rig here</span>
-            <span className="text-sm text-abo">DM a photo of your rig to @nysakalamoverland on Instagram to get featured.</span>
-          </a>
+          <div id="add-rig" className="mt-5 scroll-mt-24 md:mt-6">
+            {rigFormOpen ? (
+              <RigForm onClose={() => setRigFormOpen(false)} />
+            ) : (
+              <div className="flex flex-col items-center justify-center gap-x-4 gap-y-3 rounded-2xl border-2 border-dashed border-puti/15 px-5 py-3.5 text-center lg:flex-row lg:justify-between lg:text-left">
+                <p className="flex flex-col items-center gap-x-3 gap-y-1 sm:flex-row">
+                  <span className="font-display font-bold">Your rig here</span>
+                  <span className="text-sm text-abo">Send a photo and a name to get featured.</span>
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button type="button" onClick={() => setRigFormOpen(true)} className="btn-sun !px-4 !py-2 text-[0.8rem]">
+                    <span aria-hidden>+</span> Add your rig
+                  </button>
+                  <a href="https://ig.me/m/nysakalamoverland" target="_blank" rel="noreferrer" className="btn-ghost !px-4 !py-2 text-[0.8rem] text-puti">
+                    <InstagramIcon className="h-4 w-4" /> Or DM us a photo
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

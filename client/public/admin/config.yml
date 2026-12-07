@@ -70,6 +70,15 @@ collections:
               - { name: summary, label: Description, widget: text }
               - { name: image, label: Photo, widget: image, required: false, choose_url: false, hint: "Shown on the Events page. If empty, the campsite's photo or a drawn scene is used." }
               - { name: bring, label: What to bring, widget: list, allow_add: true, hint: One item per line. }
+              - { name: recap, label: Trip report (after the event), widget: text, required: false, hint: 'Fill this in once the event is over: a few sentences on how it went. It then shows under "Trip reports" on the Events page.' }
+              - name: recapPhotos
+                label: Trip report photos
+                label_singular: Photo
+                widget: list
+                required: false
+                max: 4
+                hint: Up to four photos from the day.
+                field: { name: photo, label: Photo, widget: image, choose_url: false }
               - name: trailSlug
                 label: Trail (optional)
                 widget: relation

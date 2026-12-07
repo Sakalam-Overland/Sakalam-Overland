@@ -1,5 +1,5 @@
 import * as seed from '@shared/data';
-import type { Campsite, JoinInput, Rig, RsvpInput, Trail, TripEvent } from '@shared/types';
+import type { Campsite, JoinInput, Rig, RigSubmission, RsvpInput, Trail, TripEvent } from '@shared/types';
 
 const BASE = import.meta.env.VITE_API_URL ?? '';
 
@@ -54,11 +54,25 @@ export const api = {
       if (!e) throw new ApiError(404, 'Event not found');
       return e;
     }),
-  trails: () => read<Trail[]>('/api/trails', () => seed.trails),
-  campsites: () => read<Campsite[]>('/api/campsites', () => seed.campsites),
-  rigs: () => read<Rig[]>('/api/rigs', () => seed.rigs),
+  // Trails, campsites and rigs are plain site content, so they're read straight from the bundle.
+  trails: async (): Promise<Trail[]> => seed.trails,
+  campsites: async (): Promise<Campsite[]> => seed.campsites,
+  rigs: async (): Promise<Rig[]> => seed.rigs,
 
-  async rsvp(slug: string, input: RsvpInput): Promise<{ event: TripEvent; waitlisted: boolean }> {
+  /** Send a rig in for the showcase. The photo is a resized JPEG data URL. */
+  async submitRig(input: RigSubmission): Promise<{ ok: boolean; demo?: boolean }> {
+    if (!offline) {
+      try {
+        return await request('/api/rig', { method: 'POST', body: JSON.stringify(input) });
+      } catch (err) {
+        if (err instanceof ApiError) throw err;
+        offline = true;
+      }
+    }
+    return { ok: true, demo: true };
+  },
+
+  async rsvp(slug: string, input: RsvpInput): Promise<{ event: TripEvent; waitlisted: boolean; cancelUrl?: string }> {
     if (!offline) {
       try {
         return await request(`/api/events/${slug}/rsvp`, { method: 'POST', body: JSON.stringify(input) });
